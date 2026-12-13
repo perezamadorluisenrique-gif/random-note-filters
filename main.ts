@@ -1,4 +1,5 @@
 import { App, FuzzySuggestModal, Notice, Plugin, PluginSettingTab, Setting, TFile, getAllTags } from 'obsidian';
+import { t as tr } from './src/i18n.ts';
 import type { Editor, FuzzyMatch, SettingDefinitionItem } from 'obsidian';
 
 import {
@@ -73,40 +74,40 @@ export default class RandomNoteFiltersPlugin extends Plugin {
         },
       });
 
-    draw('open-random-note', 'Open a random note', 'dices', () => ({ filter: {}, label: 'the vault' }));
-    draw('open-random-in-current-folder', 'Open a random note in the current folder', 'folder-open', () => {
+    draw('open-random-note', tr('command.open'), 'dices', () => ({ filter: {}, label: tr('where.vault') }));
+    draw('open-random-in-current-folder', tr('command.inFolder'), 'folder-open', () => {
       const file = this.app.workspace.getActiveFile();
-      if (!file) return this.say('Open a note first: its folder is where the draw looks.');
+      if (!file) return this.say(tr('notice.openNoteFirst'));
       const folder = file.parent?.isRoot() ? '' : (file.parent?.path ?? '');
-      return { filter: { folder }, label: folder ? `the folder ${folder}` : 'the vault root' };
+      return { filter: { folder }, label: folder ? tr('where.folder', { name: folder }) : tr('where.root') };
     });
-    draw('open-random-with-current-tag', 'Open a random note sharing a tag with this one', 'tag', () => {
+    draw('open-random-with-current-tag', tr('command.withCurrentTag'), 'tag', () => {
       const file = this.app.workspace.getActiveFile();
       const cache = file ? this.app.metadataCache.getFileCache(file) : null;
       const tags = cache ? (getAllTags(cache) ?? []) : [];
-      if (!tags.length) return this.say('This note has no tags to draw from.');
+      if (!tags.length) return this.say(tr('notice.noTagsOnNote'));
       const tag = tags[Math.floor(Math.random() * tags.length)];
-      return { filter: { tag }, label: `the tag ${tag}` };
+      return { filter: { tag }, label: tr('where.tag', { name: tag }) };
     });
-    draw('open-random-from-search', 'Open a random note from the search results', 'search', () => this.searchDraw());
-    draw('open-random-orphan', 'Open a random note that nothing links to', 'unlink', () => ({ filter: { orphansOnly: true }, label: 'notes nothing links to' }));
-    draw('open-random-by-tag', 'Open a random note with a tag...', 'hash', () => this.pickTag());
-    draw('open-random-by-folder', 'Open a random note in a folder...', 'folder', () => this.pickFolder());
-    draw('open-random-by-property', 'Open a random note with a property value...', 'list-filter', () => this.pickProperty());
-    draw('open-random-again', 'Open another random note with the same filter', 'refresh-cw', () => {
-      if (!this.lastDraw) return this.say('Nothing to repeat yet. Open a random note first.');
+    draw('open-random-from-search', tr('command.fromSearch'), 'search', () => this.searchDraw());
+    draw('open-random-orphan', tr('command.orphan'), 'unlink', () => ({ filter: { orphansOnly: true }, label: tr('where.orphans') }));
+    draw('open-random-by-tag', tr('command.byTag'), 'hash', () => this.pickTag());
+    draw('open-random-by-folder', tr('command.byFolder'), 'folder', () => this.pickFolder());
+    draw('open-random-by-property', tr('command.byProperty'), 'list-filter', () => this.pickProperty());
+    draw('open-random-again', tr('command.again'), 'refresh-cw', () => {
+      if (!this.lastDraw) return this.say(tr('notice.nothingToRepeat'));
       return this.lastDraw;
     });
 
     this.addCommand({
       id: 'insert-link-to-random-note',
-      name: 'Insert a link to a random note',
+      name: tr('command.insertLink'),
       icon: 'link',
-      editorCallback: (editor: Editor, view) => this.insertLink(editor, view.file, { filter: {}, label: 'the vault' }),
+      editorCallback: (editor: Editor, view) => this.insertLink(editor, view.file, { filter: {}, label: tr('where.vault') }),
     });
     this.addCommand({
       id: 'insert-link-to-random-note-from-search',
-      name: 'Insert a link to a random note from the search results',
+      name: tr('command.insertLinkSearch'),
       icon: 'link',
       editorCallback: (editor: Editor, view) => {
         const d = this.searchDraw();
@@ -141,7 +142,7 @@ export default class RandomNoteFiltersPlugin extends Plugin {
     this.ribbonEl?.remove();
     this.ribbonEl = null;
     if (this.settings.ribbon) {
-      this.ribbonEl = this.addRibbonIcon('dices', 'Open a random note', () => void this.run({ filter: {}, label: 'the vault' }));
+      this.ribbonEl = this.addRibbonIcon('dices', tr('command.open'), () => void this.run({ filter: {}, label: tr('where.vault') }));
     }
   }
 
@@ -177,7 +178,7 @@ export default class RandomNoteFiltersPlugin extends Plugin {
   /** The files the Search pane lists now, as a draw. Null (with a notice) when there is none. */
   searchDraw(): Draw | null {
     const view = this.app.workspace.getLeavesOfType('search')[0]?.view as unknown as SearchViewLike | undefined;
-    if (!view) return this.say('Open the Search pane and run a search first. The core Search plugin must be on.');
+    if (!view) return this.say(tr('notice.openSearch'));
     let files: TFile[] = [];
     try {
       files = view.dom?.getFiles?.() ?? [];
@@ -185,8 +186,8 @@ export default class RandomNoteFiltersPlugin extends Plugin {
       files = [];
     }
     const paths = new Set(files.filter((f) => f instanceof TFile && f.extension === 'md').map((f) => f.path));
-    if (!paths.size) return this.say('The search has no note results. Run a search first.');
-    return { filter: { paths }, label: 'the search results' };
+    if (!paths.size) return this.say(tr('notice.noSearchResults'));
+    return { filter: { paths }, label: tr('where.search') };
   }
 
   async run(d: Draw) {
@@ -199,7 +200,7 @@ export default class RandomNoteFiltersPlugin extends Plugin {
       Math.random,
     );
     if (!path) {
-      new Notice(`No other note to pick in ${d.label}.`);
+      new Notice(tr('notice.noneToPick', { where: d.label }));
       return;
     }
     const file = this.app.vault.getAbstractFileByPath(path);
@@ -208,7 +209,7 @@ export default class RandomNoteFiltersPlugin extends Plugin {
     await this.persist();
     const leaf = this.app.workspace.getLeaf(s.openIn === 'current' ? false : s.openIn);
     await leaf.openFile(file);
-    if (s.showPoolSize) new Notice(`${file.basename} (1 of ${pool.length} in ${d.label})`);
+    if (s.showPoolSize) new Notice(tr('notice.poolSize', { name: file.basename, count: pool.length, where: d.label }));
   }
 
   insertLink(editor: Editor, from: TFile | null, d: Draw) {
@@ -221,7 +222,7 @@ export default class RandomNoteFiltersPlugin extends Plugin {
     );
     const file = path ? this.app.vault.getAbstractFileByPath(path) : null;
     if (!(file instanceof TFile)) {
-      new Notice(`No other note to link in ${d.label}.`);
+      new Notice(tr('notice.noneToLink', { where: d.label }));
       return;
     }
     this.recent = pushRecent(this.recent, file.path, s.avoidRepeats);
@@ -234,25 +235,25 @@ export default class RandomNoteFiltersPlugin extends Plugin {
 
   private pickTag(): Promise<Draw | null> {
     const tags = tagCounts(this.candidates());
-    if (!tags.length) return Promise.resolve(this.say('No tags in this vault.'));
+    if (!tags.length) return Promise.resolve(this.say(tr('notice.noTagsInVault')));
     return new Promise((resolve) => {
-      new ChoiceModal(this.app, 'Draw from a tag', tags, (t) => `#${t.tag} (${t.count})`, (t) => resolve(t ? { filter: { tag: t.tag }, label: `the tag #${t.tag}` } : null)).open();
+      new ChoiceModal(this.app, tr('modal.tag'), tags, (t) => `#${t.tag} (${t.count})`, (t) => resolve(t ? { filter: { tag: t.tag }, label: tr('where.tag', { name: `#${t.tag}` }) } : null)).open();
     });
   }
 
   private pickFolder(): Promise<Draw | null> {
     const folders = [{ folder: '', count: this.app.vault.getMarkdownFiles().length }, ...folderCounts(this.candidates())];
     return new Promise((resolve) => {
-      new ChoiceModal(this.app, 'Draw from a folder', folders, (f) => `${f.folder || '/'} (${f.count})`, (f) => resolve(f ? { filter: { folder: f.folder }, label: `the folder ${f.folder || '/'}` } : null)).open();
+      new ChoiceModal(this.app, tr('modal.folder'), folders, (f) => `${f.folder || '/'} (${f.count})`, (f) => resolve(f ? { filter: { folder: f.folder }, label: tr('where.folder', { name: f.folder || '/' }) } : null)).open();
     });
   }
 
   private pickProperty(): Promise<Draw | null> {
     const pairs = propertyPairs(this.candidates());
-    if (!pairs.length) return Promise.resolve(this.say('No note has properties with values to draw from.'));
+    if (!pairs.length) return Promise.resolve(this.say(tr('notice.noProperties')));
     return new Promise((resolve) => {
-      new ChoiceModal(this.app, 'Draw from a property value', pairs, (p) => `${p.key}: ${p.value} (${p.count})`, (p) =>
-        resolve(p ? { filter: { property: { key: p.key, value: p.value } }, label: `${p.key}: ${p.value}` } : null),
+      new ChoiceModal(this.app, tr('modal.property'), pairs, (p) => `${p.key}: ${p.value} (${p.count})`, (p) =>
+        resolve(p ? { filter: { property: { key: p.key, value: p.value } }, label: tr('where.property', { key: p.key, value: p.value }) } : null),
       ).open();
     });
   }
@@ -302,20 +303,17 @@ class ChoiceModal<T> extends FuzzySuggestModal<T> {
   }
 }
 
-const TEXT = {
-  openIn: { name: 'Open the note in', desc: 'Where the drawn note opens.' },
-  avoidRepeats: {
-    name: 'Avoid repeats',
-    desc: 'A draw skips the last notes it picked, so you see everything before anything comes back. Zero allows repeats.',
-  },
-  excludeFolders: { name: 'Excluded folders', desc: 'Notes in these folders are never drawn. Separate folders with commas, for example templates, archive.' },
-  excludeTags: { name: 'Excluded tags', desc: 'Notes with these tags, or tags nested under them, are never drawn. For example private, template.' },
-  showPoolSize: { name: 'Show how many notes were in the draw', desc: 'A short notice after each draw.' },
-  ribbon: { name: 'Ribbon button', desc: 'Adds a dice button to the left ribbon that opens a random note from the whole vault.' },
-  forget: { name: 'Forget the notes already picked', desc: 'Lets any note come up again right away.' },
-};
+const text = () => ({
+  openIn: { name: tr('settings.openIn.name'), desc: tr('settings.openIn.desc') },
+  avoidRepeats: { name: tr('settings.avoidRepeats.name'), desc: tr('settings.avoidRepeats.desc') },
+  excludeFolders: { name: tr('settings.excludeFolders.name'), desc: tr('settings.excludeFolders.desc') },
+  excludeTags: { name: tr('settings.excludeTags.name'), desc: tr('settings.excludeTags.desc') },
+  showPoolSize: { name: tr('settings.showPoolSize.name'), desc: tr('settings.showPoolSize.desc') },
+  ribbon: { name: tr('settings.ribbon.name'), desc: tr('settings.ribbon.desc') },
+  forget: { name: tr('settings.forget.name'), desc: tr('settings.forget.desc') },
+});
 
-const OPEN_IN: Record<OpenIn, string> = { current: 'The current tab', tab: 'A new tab', split: 'A split' };
+const openInOptions = (): Record<OpenIn, string> => ({ current: tr('settings.openIn.current'), tab: tr('settings.openIn.tab'), split: tr('settings.openIn.split') });
 
 class RandomSettingTab extends PluginSettingTab {
   constructor(
@@ -329,13 +327,13 @@ class RandomSettingTab extends PluginSettingTab {
   getSettingDefinitions(): SettingDefinitionItem[] {
     const d = DEFAULT_SETTINGS;
     return [
-      { ...TEXT.openIn, control: { type: 'dropdown', key: 'openIn', options: OPEN_IN, defaultValue: d.openIn } },
-      { ...TEXT.avoidRepeats, control: { type: 'number', key: 'avoidRepeats', min: 0, max: 200, defaultValue: d.avoidRepeats } },
-      { ...TEXT.excludeFolders, control: { type: 'text', key: 'excludeFolders', placeholder: 'templates, archive', defaultValue: d.excludeFolders } },
-      { ...TEXT.excludeTags, control: { type: 'text', key: 'excludeTags', placeholder: 'private, template', defaultValue: d.excludeTags } },
-      { ...TEXT.showPoolSize, control: { type: 'toggle', key: 'showPoolSize', defaultValue: d.showPoolSize } },
-      { ...TEXT.ribbon, control: { type: 'toggle', key: 'ribbon', defaultValue: d.ribbon } },
-      { ...TEXT.forget, action: () => this.forget() },
+      { ...text().openIn, control: { type: 'dropdown', key: 'openIn', options: openInOptions(), defaultValue: d.openIn } },
+      { ...text().avoidRepeats, control: { type: 'number', key: 'avoidRepeats', min: 0, max: 200, defaultValue: d.avoidRepeats } },
+      { ...text().excludeFolders, control: { type: 'text', key: 'excludeFolders', placeholder: tr('settings.excludeFolders.placeholder'), defaultValue: d.excludeFolders } },
+      { ...text().excludeTags, control: { type: 'text', key: 'excludeTags', placeholder: tr('settings.excludeTags.placeholder'), defaultValue: d.excludeTags } },
+      { ...text().showPoolSize, control: { type: 'toggle', key: 'showPoolSize', defaultValue: d.showPoolSize } },
+      { ...text().ribbon, control: { type: 'toggle', key: 'ribbon', defaultValue: d.ribbon } },
+      { ...text().forget, action: () => this.forget() },
     ];
   }
 
@@ -351,7 +349,7 @@ class RandomSettingTab extends PluginSettingTab {
   private forget() {
     this.plugin.recent = [];
     void this.plugin.persist();
-    new Notice('Cleared the list of recent picks.');
+    new Notice(tr('notice.cleared'));
   }
 
   /** The pre-1.13 rendering, from the same text. */
@@ -362,32 +360,32 @@ class RandomSettingTab extends PluginSettingTab {
     const set = (key: string, value: unknown) => void this.setControlValue(key, value);
 
     new Setting(containerEl)
-      .setName(TEXT.openIn.name)
-      .setDesc(TEXT.openIn.desc)
-      .addDropdown((dd) => dd.addOptions(OPEN_IN).setValue(s.openIn).onChange((v) => set('openIn', v)));
+      .setName(text().openIn.name)
+      .setDesc(text().openIn.desc)
+      .addDropdown((dd) => dd.addOptions(openInOptions()).setValue(s.openIn).onChange((v) => set('openIn', v)));
     new Setting(containerEl)
-      .setName(TEXT.avoidRepeats.name)
-      .setDesc(TEXT.avoidRepeats.desc)
+      .setName(text().avoidRepeats.name)
+      .setDesc(text().avoidRepeats.desc)
       .addText((t) => t.setValue(String(s.avoidRepeats)).onChange((v) => set('avoidRepeats', v)));
     new Setting(containerEl)
-      .setName(TEXT.excludeFolders.name)
-      .setDesc(TEXT.excludeFolders.desc)
+      .setName(text().excludeFolders.name)
+      .setDesc(text().excludeFolders.desc)
       .addText((t) => t.setValue(s.excludeFolders).onChange((v) => set('excludeFolders', v)));
     new Setting(containerEl)
-      .setName(TEXT.excludeTags.name)
-      .setDesc(TEXT.excludeTags.desc)
+      .setName(text().excludeTags.name)
+      .setDesc(text().excludeTags.desc)
       .addText((t) => t.setValue(s.excludeTags).onChange((v) => set('excludeTags', v)));
     new Setting(containerEl)
-      .setName(TEXT.showPoolSize.name)
-      .setDesc(TEXT.showPoolSize.desc)
+      .setName(text().showPoolSize.name)
+      .setDesc(text().showPoolSize.desc)
       .addToggle((t) => t.setValue(s.showPoolSize).onChange((v) => set('showPoolSize', v)));
     new Setting(containerEl)
-      .setName(TEXT.ribbon.name)
-      .setDesc(TEXT.ribbon.desc)
+      .setName(text().ribbon.name)
+      .setDesc(text().ribbon.desc)
       .addToggle((t) => t.setValue(s.ribbon).onChange((v) => set('ribbon', v)));
     new Setting(containerEl)
-      .setName(TEXT.forget.name)
-      .setDesc(TEXT.forget.desc)
-      .addButton((b) => b.setButtonText('Forget').onClick(() => this.forget()));
+      .setName(text().forget.name)
+      .setDesc(text().forget.desc)
+      .addButton((b) => b.setButtonText(tr('settings.forget.button')).onClick(() => this.forget()));
   }
 }
