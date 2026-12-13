@@ -6,6 +6,8 @@ The core Random note command draws from the whole vault. This plugin lets you na
 
 ![The property picker listing status: draft with its note count](https://raw.githubusercontent.com/perezamadorluisenrique-gif/random-note-filters/main/docs/screenshot.png)
 
+**Interface languages:** English, 简体中文, 日本語, 한국어, Español, Deutsch, Français, Português (Brasil) and Русский, following Obsidian's language setting. A translation that reads wrong? [Open an issue](https://github.com/perezamadorluisenrique-gif/random-note-filters/issues/new/choose) with the text and what it should say.
+
 ## Usage
 
 Run these from the command palette (there is no default hotkey: set yours in **Settings → Hotkeys**):
