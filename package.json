@@ -1,6 +1,6 @@
 {
   "name": "random-note-filters",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Random Note Filters for Obsidian - Open or link a random note from a folder, tag, property or the current search results.",
   "main": "main.js",
   "scripts": {

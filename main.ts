@@ -13,6 +13,7 @@ import {
   tagCounts,
 } from './src/logic.ts';
 import type { Candidate, Filter } from './src/logic.ts';
+import { moreDefinitions, renderMore } from './src/more-link.ts';
 
 type OpenIn = 'current' | 'tab' | 'split';
 
@@ -334,6 +335,7 @@ class RandomSettingTab extends PluginSettingTab {
       { ...text().showPoolSize, control: { type: 'toggle', key: 'showPoolSize', defaultValue: d.showPoolSize } },
       { ...text().ribbon, control: { type: 'toggle', key: 'ribbon', defaultValue: d.ribbon } },
       { ...text().forget, action: () => this.forget() },
+      ...(moreDefinitions() as SettingDefinitionItem[]),
     ];
   }
 
@@ -387,5 +389,6 @@ class RandomSettingTab extends PluginSettingTab {
       .setName(text().forget.name)
       .setDesc(text().forget.desc)
       .addButton((b) => b.setButtonText(tr('settings.forget.button')).onClick(() => this.forget()));
+    renderMore(this.containerEl, (el) => new Setting(el));
   }
 }
